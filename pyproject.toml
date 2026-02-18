@@ -1,0 +1,28 @@
+[project]
+name = "llmrobot"
+version = "0.1.0"
+description = "Agentische Robotersteuerung mit smolagents, WebSocket-Tools und Safety-Guards"
+authors = [
+    { name = "Marco Gabrecht", email = "m.gabrecht@gmx.de" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28.1",
+    "pydantic>=2.12.5",
+    "pydantic-settings>=2.13.0",
+    "smolagents>=1.24.0",
+    "websockets>=16.0",
+]
+
+[project.scripts]
+llmrobot = "llmrobot.main:main"
+
+[build-system]
+requires = ["uv_build>=0.9.7,<0.10.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.2",
+    "ruff>=0.15.1",
+]
