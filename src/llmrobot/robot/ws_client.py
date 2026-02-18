@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
+import threading
+import time
 from typing import Any
 
-import websockets
-from websockets.exceptions import ConnectionClosed
+from websockets.exceptions import ConnectionClosed, WebSocketException
+from websockets.sync.client import ClientConnection, connect
 
 from llmrobot.robot.state_store import StateStore
 
@@ -17,40 +18,59 @@ class RobotWebSocketClient:
     def __init__(self, ws_url: str, state_store: StateStore) -> None:
         self.ws_url = ws_url
         self.state_store = state_store
-        self._ws: websockets.ClientConnection | None = None
-        self._send_lock = asyncio.Lock()
+        self._ws: ClientConnection | None = None
+        self._conn_lock = threading.Lock()
+        self._stop_event = threading.Event()
+        self._listener_thread: threading.Thread | None = None
 
     @property
     def connected(self) -> bool:
-        return self._ws is not None
+        with self._conn_lock:
+            return self._ws is not None
 
-    async def connect(self) -> None:
-        if self._ws is None:
-            self._ws = await websockets.connect(self.ws_url)
-            logger.info("Connected websocket: %s", self.ws_url)
+    def start(self) -> None:
+        if self._listener_thread is not None and self._listener_thread.is_alive():
+            return
+        self._stop_event.clear()
+        self._listener_thread = threading.Thread(target=self._listen_forever, daemon=True)
+        self._listener_thread.start()
 
-    async def close(self) -> None:
-        if self._ws is not None:
-            await self._ws.close()
+    def stop(self) -> None:
+        self._stop_event.set()
+        with self._conn_lock:
+            ws = self._ws
             self._ws = None
-
-    async def send_json(self, payload: dict[str, Any]) -> None:
-        if self._ws is None:
-            raise RuntimeError("websocket not connected")
-        async with self._send_lock:
-            await self._ws.send(json.dumps(payload))
-
-    async def listen_forever(self) -> None:
-        while True:
+        if ws is not None:
             try:
-                await self.connect()
-                assert self._ws is not None
-                async for message in self._ws:
-                    self._handle_message(message)
-            except (OSError, ConnectionClosed) as exc:
+                ws.close()
+            except WebSocketException:
+                pass
+        if self._listener_thread is not None:
+            self._listener_thread.join(timeout=2.0)
+
+    def send_json(self, payload: dict[str, Any]) -> None:
+        with self._conn_lock:
+            ws = self._ws
+        if ws is None:
+            raise RuntimeError("websocket not connected")
+        ws.send(json.dumps(payload))
+
+    def _listen_forever(self) -> None:
+        while not self._stop_event.is_set():
+            try:
+                with connect(self.ws_url, open_timeout=3, close_timeout=1) as ws:
+                    with self._conn_lock:
+                        self._ws = ws
+                    logger.info("Connected websocket: %s", self.ws_url)
+                    while not self._stop_event.is_set():
+                        message = ws.recv(timeout=1.0)
+                        self._handle_message(message)
+            except (OSError, TimeoutError, ConnectionClosed, WebSocketException) as exc:
                 logger.warning("Websocket disconnected: %s", exc)
-                self._ws = None
-                await asyncio.sleep(1.0)
+                time.sleep(1.0)
+            finally:
+                with self._conn_lock:
+                    self._ws = None
 
     def _handle_message(self, message: str) -> None:
         try:

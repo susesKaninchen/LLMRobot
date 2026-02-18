@@ -23,22 +23,26 @@ Ein LLM wird zyklisch aufgerufen und entscheidet bei jedem Schritt anhand des ak
 - Jeder abgeschlossene Arbeitsschritt wird als separater Git-Commit eingecheckt.
 - `README.md` wird bei jedem Commit auf den aktuellen Umsetzungsstand aktualisiert.
 
-## Agentenrollen (geplant)
+## Agentenrollen (aktuell)
 
-### 1) `MissionAgent` (Orchestrator)
+### 1) `planner_agent` (Orchestrator)
 
-- Nimmt High-Level-Ziele entgegen (z. B. "fahre 2m vorwaerts").
-- Fuehrt den Denk-/Aktionsloop aus.
-- Ruft weitere Agenten oder Tools auf.
-- Bricht bei Safety-Triggern ab.
+- Nimmt High-Level-Ziele entgegen.
+- Entscheidet je Zyklus, ob delegiert oder abgeschlossen wird.
+- Kann `coder_agent` und `robot_tool_agent` als managed agents aufrufen.
+- Gibt strukturierte Entscheidung (`IN_PROGRESS`/`COMPLETED`) zurueck.
 
-### 2) `RobotStateAgent` (State/Perception)
+### 2) `coder_agent` (Code/Berechnung)
 
-- Aggregiert Telemetrie vom WebSocket (`batteryVoltage`, `servos`, `motorPWMs`, ...).
-- Liefert normalisierte Beobachtung fuer den Orchestrator.
-- Validiert Plausibilitaet (z. B. fehlende/alte Daten).
+- Loest Berechnungen, kleine Python-Auswertungen und Hilfslogik.
+- Wird vom Planner nur bei Bedarf delegiert aufgerufen.
 
-### 3) `SafetyAgent` (Guard)
+### 3) `robot_tool_agent` (Robot Execution)
+
+- Hat die direkten Roboter-Tools (Drive/Motor/Servo/LED/Status/Stop).
+- Fuehrt konkrete Robot-Aktionen aus und gibt Ergebnistexte an den Planner zurueck.
+
+### 4) `SafetyAgent` (Guard)
 
 - Erzwingt harte Limits:
   - Batteriewarnung / Low-Battery Stop
@@ -74,18 +78,18 @@ Ein LLM wird zyklisch aufgerufen und entscheidet bei jedem Schritt anhand des ak
 - `neutral_drive()`
 - `emergency_stop(reason: str)`
 
-## Entscheidungsloop (geplant)
+## Entscheidungsloop (aktuell)
 
 1. Ziel + Kontext laden.
 2. Frischen Status holen (`get_latest_status`), Validierung durch `SafetyAgent`.
-3. LLM-Entscheidung ueber naechste Aktion (Tool-Call oder Abschluss).
-4. Tool ausfuehren, Ergebnis/Fehler speichern.
+3. Planner delegiert optional an `coder_agent` oder `robot_tool_agent`.
+4. Planner gibt Entscheidung als JSON zurueck.
 5. Re-evaluieren:
    - Ziel erreicht -> `done`
    - Unsicherheit/Fehler -> korrigierende Aktion oder `safe_stop`
    - Sonst naechster Loop
 
-Frequenz initial: 2-5 Hz fuer Entscheidungsloop, separate WS-Statusaufnahme asynchron.
+Wenn `done`, wartet die Laufzeit auf neue User-Aufgabe.
 
 ## Fehlerstrategie
 
