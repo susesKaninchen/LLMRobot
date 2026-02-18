@@ -64,6 +64,14 @@ Kurzfassung:
 uv sync
 ```
 
+LLM-Konfiguration in `.env`:
+
+```bash
+OPENAI_API_KEY=...
+OPENAI_BASE_URL=...
+OPENAI_MODEL=...
+```
+
 ## Ausfuehrung
 
 ```bash
@@ -99,3 +107,4 @@ uv run ruff check .
 - Projekt mit `uv` initialisiert (`pyproject.toml`, `.python-version`, `uv.lock`).
 - Laufzeitgeruest erstellt (`main`, Config, Logging, Robot-Clients, Tool-Schicht, Safety/Orchestrator-Skeleton).
 - Erste Safety-Tests unter `tests/test_safety.py` hinzugefuegt.
+- `.env` fuer LLM-Anbindung eingefuehrt (`OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL`).
