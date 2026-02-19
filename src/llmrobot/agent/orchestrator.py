@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import ast
 import json
 import logging
 import re
 import time
 from dataclasses import dataclass
+from typing import Any
 
 from smolagents import CodeAgent, OpenAIServerModel, ToolCallingAgent, tool
 
@@ -52,19 +54,56 @@ class PlannerDecision:
         return self.status.upper() == "COMPLETED"
 
 
-def parse_planner_decision(raw_output: str) -> PlannerDecision:
+def _parse_planner_payload(raw_output: Any) -> dict[str, Any] | None:
+    if isinstance(raw_output, dict):
+        return raw_output
+
+    text = str(raw_output).strip()
+    if not text:
+        return None
+
     try:
-        data = json.loads(raw_output)
+        payload = json.loads(text)
+        if isinstance(payload, dict):
+            return payload
     except json.JSONDecodeError:
-        match = re.search(r"\{[\s\S]*\}", raw_output)
-        if not match:
-            return PlannerDecision(
-                status="IN_PROGRESS",
-                summary="Planner output was not JSON, continuing with fallback.",
-                next_task="Replan with stricter JSON output.",
-                raw_output=raw_output,
-            )
-        data = json.loads(match.group(0))
+        pass
+
+    match = re.search(r"\{[\s\S]*\}", text)
+    if match:
+        snippet = match.group(0)
+        try:
+            payload = json.loads(snippet)
+            if isinstance(payload, dict):
+                return payload
+        except json.JSONDecodeError:
+            pass
+        try:
+            payload = ast.literal_eval(snippet)
+            if isinstance(payload, dict):
+                return payload
+        except (SyntaxError, ValueError):
+            pass
+
+    try:
+        payload = ast.literal_eval(text)
+        if isinstance(payload, dict):
+            return payload
+    except (SyntaxError, ValueError):
+        return None
+    return None
+
+
+def parse_planner_decision(raw_output: Any) -> PlannerDecision:
+    data = _parse_planner_payload(raw_output)
+    raw_text = str(raw_output)
+    if data is None:
+        return PlannerDecision(
+            status="IN_PROGRESS",
+            summary="Planner output was not parseable, continuing with fallback.",
+            next_task="Replan with stricter JSON output.",
+            raw_output=raw_text,
+        )
 
     status = str(data.get("status", "IN_PROGRESS")).upper()
     if status not in {"IN_PROGRESS", "COMPLETED"}:
@@ -72,7 +111,7 @@ def parse_planner_decision(raw_output: str) -> PlannerDecision:
 
     summary = str(data.get("summary", ""))
     next_task = str(data.get("next_task", ""))
-    return PlannerDecision(status=status, summary=summary, next_task=next_task, raw_output=raw_output)
+    return PlannerDecision(status=status, summary=summary, next_task=next_task, raw_output=raw_text)
 
 
 class MultiStageMissionController:
@@ -219,7 +258,7 @@ class MultiStageMissionController:
             "Entscheide und delegiere, dann antworte im JSON-Schema."
         )
 
-        raw_output = str(self.planner_agent.run(task, reset=False))
+        raw_output = self.planner_agent.run(task, reset=False)
         decision = parse_planner_decision(raw_output)
         logger.info(
             "Planner decision cycle=%s status=%s summary=%s",

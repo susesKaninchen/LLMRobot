@@ -125,3 +125,4 @@ uv run ruff check .
 - Planner-Entscheidungsparser und Tests hinzugefuegt.
 - Startup-Race beim Safety-Stop behoben: `emergency_stop` ist jetzt nicht-fatal, wenn WS noch nicht verbunden ist.
 - OpenAI-Python-SDK als direkte Abhaengigkeit hinzugefuegt (`openai`), da `smolagents` es fuer `OpenAIServerModel` benoetigt.
+- Planner-Parsing gehaertet: akzeptiert jetzt auch Python-Dict-Ausgaben (single quotes) und direkte Dict-Objekte statt nur strikt JSON.

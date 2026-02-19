@@ -21,3 +21,18 @@ def test_parse_planner_decision_fallback() -> None:
     decision = parse_planner_decision("not-json")
     assert decision.status == "IN_PROGRESS"
     assert "fallback" in decision.summary
+
+
+def test_parse_planner_decision_from_python_dict_string() -> None:
+    decision = parse_planner_decision(
+        "{'status': 'COMPLETED', 'summary': 'ok', 'next_task': ''}"
+    )
+    assert decision.status == "COMPLETED"
+    assert decision.summary == "ok"
+
+
+def test_parse_planner_decision_from_dict_object() -> None:
+    decision = parse_planner_decision(
+        {"status": "COMPLETED", "summary": "ok", "next_task": ""}
+    )
+    assert decision.status == "COMPLETED"
