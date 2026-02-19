@@ -123,3 +123,5 @@ uv run ruff check .
 - Mehrstufige `smolagents`-Instanz implementiert (`planner_agent` + `coder_agent` + `robot_tool_agent`).
 - WebSocket-Client auf synchronen Hintergrund-Listener umgestellt, damit Robot-Tools direkt in `ToolCallingAgent` genutzt werden koennen.
 - Planner-Entscheidungsparser und Tests hinzugefuegt.
+- Startup-Race beim Safety-Stop behoben: `emergency_stop` ist jetzt nicht-fatal, wenn WS noch nicht verbunden ist.
+- OpenAI-Python-SDK als direkte Abhaengigkeit hinzugefuegt (`openai`), da `smolagents` es fuer `OpenAIServerModel` benoetigt.
