@@ -106,6 +106,18 @@ Lint:
 uv run ruff check .
 ```
 
+Schnelles Neuaufsetzen der Umgebung:
+
+```bash
+bash scripts/reset_uv_env.sh
+```
+
+Optional mit Python-Version:
+
+```bash
+bash scripts/reset_uv_env.sh 3.12
+```
+
 ## Arbeitsweise
 
 - Abgeschlossene Entwicklungsschritte werden als eigene Git-Commits eingecheckt.
@@ -126,3 +138,4 @@ uv run ruff check .
 - Startup-Race beim Safety-Stop behoben: `emergency_stop` ist jetzt nicht-fatal, wenn WS noch nicht verbunden ist.
 - OpenAI-Python-SDK als direkte Abhaengigkeit hinzugefuegt (`openai`), da `smolagents` es fuer `OpenAIServerModel` benoetigt.
 - Planner-Parsing gehaertet: akzeptiert jetzt auch Python-Dict-Ausgaben (single quotes) und direkte Dict-Objekte statt nur strikt JSON.
+- Hilfsskript `scripts/reset_uv_env.sh` hinzugefuegt, um `.venv` zu loeschen und `uv sync` schnell neu auszufuehren.
