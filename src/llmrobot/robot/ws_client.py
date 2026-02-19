@@ -63,9 +63,14 @@ class RobotWebSocketClient:
                         self._ws = ws
                     logger.info("Connected websocket: %s", self.ws_url)
                     while not self._stop_event.is_set():
-                        message = ws.recv(timeout=1.0)
+                        try:
+                            message = ws.recv(timeout=1.0)
+                        except TimeoutError:
+                            # Idle timeout is expected when no telemetry arrives.
+                            # Keep the socket open instead of reconnecting.
+                            continue
                         self._handle_message(message)
-            except (OSError, TimeoutError, ConnectionClosed, WebSocketException) as exc:
+            except (OSError, ConnectionClosed, WebSocketException) as exc:
                 logger.warning("Websocket disconnected: %s", exc)
                 time.sleep(1.0)
             finally:

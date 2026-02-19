@@ -139,3 +139,5 @@ powershell -ExecutionPolicy Bypass -File .\scripts\reset_uv_env.ps1 -PythonVersi
 - OpenAI-Python-SDK als direkte Abhaengigkeit hinzugefuegt (`openai`), da `smolagents` es fuer `OpenAIServerModel` benoetigt.
 - Planner-Parsing gehaertet: akzeptiert jetzt auch Python-Dict-Ausgaben (single quotes) und direkte Dict-Objekte statt nur strikt JSON.
 - Windows-Hilfsskript `scripts/reset_uv_env.ps1` hinzugefuegt, um `.venv` zu loeschen und `uv sync` schnell neu auszufuehren.
+- WebSocket-Listener stabilisiert: `recv`-Timeout fuehrt nicht mehr zu Disconnect/Reconnect-Loop waehrend auf neue Aufgabe gewartet wird.
+- `.gitignore` erweitert, damit `git add -A` keine lokalen Entwicklungsartefakte (`.env`, Caches, IDE-Dateien, Coverage, Logs) miterfasst.
